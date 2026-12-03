@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model universities {
+  id         String     @id @default(uuid()) @db.Uuid
+  name       String
+  location   String?
+  country    String?
+  created_at DateTime   @default(now())
+
+  profiles   profiles[]
+}
+
+model profiles {
+  id             String   @id @default(uuid()) @db.Uuid
+  auth_user_id   String   @unique @db.Uuid
+  university_id  String?  @db.Uuid
+  full_name      String
+  email          String   @unique
+  phone          String?
+  avatar_path    String?
+  department     String?
+  faculty        String?
+  level          String?
+  bio            String?
+  account_status String   @default("active")
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  university             universities?           @relation(fields: [university_id], references: [id])
+  roles                  user_roles[]
+  verification_requests  verification_requests[] @relation("VerificationStudent")
+  reviewed_verifications verification_requests[] @relation("VerificationReviewer")
+
+  @@index([university_id])
+}
+
+model user_roles {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  role       String
+  created_at DateTime @default(now())
+
+  user profiles @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, role])
+}
+
+model verification_requests {
+  id            String    @id @default(uuid()) @db.Uuid
+  student_id    String    @db.Uuid
+  document_path String
+  status        String    @default("pending")
+  reviewed_by   String?   @db.Uuid
+  reviewed_at   DateTime?
+  review_note   String?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  student  profiles  @relation("VerificationStudent", fields: [student_id], references: [id], onDelete: Cascade)
+  reviewer profiles? @relation("VerificationReviewer", fields: [reviewed_by], references: [id])
+
+  @@index([student_id])
+  @@index([status])
+}
