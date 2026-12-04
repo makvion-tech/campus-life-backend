@@ -6,6 +6,7 @@ router.get('/health', (req, res) => {
 });
 
 router.use('/students', require('../modules/students/students.routes'));
+router.use('/marketplace', require('../modules/marketplace/marketplace.routes'));
 
 // Each new module is registered here, one line per module.
 
