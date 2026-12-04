@@ -15,4 +15,4 @@ router.use('/admin/announcements', announcementRoutes.adminRoutes);
 
 // Each new module is registered here.
 
-module.exports = router;
+module.exports = router; 
