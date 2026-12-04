@@ -7,6 +7,9 @@ router.get('/health', (req, res) => {
 
 router.use('/students', require('../modules/students/students.routes'));
 router.use('/marketplace', require('../modules/marketplace/marketplace.routes'));
+router.use('/events', require('../modules/events/events.routes'));
+router.use('/services', require('../modules/services/services.routes'));
+router.use('/food-vendors', require('../modules/foodVendors/foodVendors.routes'));
 
 // Each new module is registered here, one line per module.
 
