@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { sendSuccess } = require('../utils/ApiResponse');
 const verificationRoutes = require('../modules/verification/verification.routes');
 const announcementRoutes = require('../modules/announcements/announcements.routes');
+const notificationRoutes = require('../modules/notifications/notifications.routes');
 
 router.get('/health', (req, res) => {
   sendSuccess(res, { message: 'Campus Life API is running', data: { status: 'ok' } });
@@ -12,6 +13,8 @@ router.use('/verification', verificationRoutes.studentRoutes);
 router.use('/admin/verifications', verificationRoutes.adminRoutes);
 router.use('/announcements', announcementRoutes.publicRoutes);
 router.use('/admin/announcements', announcementRoutes.adminRoutes);
+
+router.use('/notifications', notificationRoutes);
 
 // Each new module is registered here.
 
