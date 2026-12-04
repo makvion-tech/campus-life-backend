@@ -1,0 +1,633 @@
+// ============================================================
+// CAMPUS LIFE - FULL DATABASE SCHEMA
+// ------------------------------------------------------------
+// Conventions
+//  - snake_case names, plural model names, UUID primary keys
+//  - price / rent / budget are whole Naira stored as Int
+//  - student_id, user_id, seller_id, owner_id, author_id etc.
+//    ALWAYS refer to profiles.id (not the Supabase auth id)
+//  - status columns are plain strings; allowed values are in comments
+//  - university_id is optional so records never fail if a profile
+//    has no university yet; services fill it from req.user.university_id
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ------------------------------------------------------------
+// IDENTITY AND UNIVERSITY
+// ------------------------------------------------------------
+
+model universities {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  location   String?
+  country    String?
+  created_at DateTime @default(now())
+
+  profiles         profiles[]
+  events           events[]
+  accommodations   accommodations[]
+  study_groups     study_groups[]
+  posts            posts[]
+  campus_locations campus_locations[]
+  food_vendors     food_vendors[]
+  announcements    announcements[]
+  opportunities    opportunities[]
+  organizations    organizations[]
+  vendor_profiles  vendor_profiles[]
+}
+
+model profiles {
+  id             String   @id @default(uuid()) @db.Uuid
+  auth_user_id   String   @unique @db.Uuid
+  university_id  String?  @db.Uuid
+  full_name      String
+  email          String   @unique
+  phone          String?
+  avatar_path    String?
+  department     String?
+  faculty        String?
+  level          String?
+  bio            String?
+  account_status String   @default("active") // active | suspended | deleted
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  university               universities?            @relation(fields: [university_id], references: [id])
+  roles                    user_roles[]
+  verification_requests    verification_requests[]  @relation("VerificationStudent")
+  reviewed_verifications   verification_requests[]  @relation("VerificationReviewer")
+  marketplace_listings     marketplace_listings[]
+  service_listings         service_listings[]
+  events                   events[]
+  event_registrations      event_registrations[]
+  accommodations           accommodations[]
+  roommate_listings        roommate_listings[]
+  study_groups             study_groups[]
+  study_group_members      study_group_members[]
+  posts                    posts[]
+  comments                 comments[]
+  post_likes               post_likes[]
+  food_vendors             food_vendors[]
+  announcements            announcements[]
+  opportunities            opportunities[]
+  conversation_members     conversation_members[]
+  messages                 messages[]
+  notifications            notifications[]
+  notification_preferences notification_preferences[]
+  organizations_created    organizations[]
+  organization_memberships organization_members[]
+  vendor_profile           vendor_profiles?
+  reports_made             reports[]                @relation("ReportReporter")
+  reports_against          reports[]                @relation("ReportReported")
+  moderation_actions       moderation_actions[]
+
+  @@index([university_id])
+}
+
+model user_roles {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  role       String // student | vendor | org_admin | admin
+  created_at DateTime @default(now())
+
+  user profiles @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, role])
+}
+
+model verification_requests {
+  id            String    @id @default(uuid()) @db.Uuid
+  student_id    String    @db.Uuid
+  document_path String
+  status        String    @default("pending") // pending | approved | rejected
+  reviewed_by   String?   @db.Uuid
+  reviewed_at   DateTime?
+  review_note   String?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  student  profiles  @relation("VerificationStudent", fields: [student_id], references: [id], onDelete: Cascade)
+  reviewer profiles? @relation("VerificationReviewer", fields: [reviewed_by], references: [id])
+
+  @@index([student_id])
+  @@index([status])
+}
+
+// ------------------------------------------------------------
+// MARKETPLACE AND STUDENT SERVICES
+// ------------------------------------------------------------
+
+model marketplace_listings {
+  id           String   @id @default(uuid()) @db.Uuid
+  seller_id    String   @db.Uuid
+  title        String
+  description  String?
+  category     String
+  listing_type String // sale | rent | exchange
+  price        Int?
+  condition    String? // new | used
+  status       String   @default("active") // active | sold | hidden | archived
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  seller profiles             @relation(fields: [seller_id], references: [id], onDelete: Cascade)
+  images marketplace_images[]
+
+  @@index([seller_id])
+  @@index([status, category])
+  @@index([listing_type])
+}
+
+model marketplace_images {
+  id           String   @id @default(uuid()) @db.Uuid
+  listing_id   String   @db.Uuid
+  storage_path String
+  created_at   DateTime @default(now())
+
+  listing marketplace_listings @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+
+  @@index([listing_id])
+}
+
+model marketplace_categories {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String   @unique
+  created_at DateTime @default(now())
+}
+
+model service_listings {
+  id          String   @id @default(uuid()) @db.Uuid
+  provider_id String   @db.Uuid
+  title       String
+  description String?
+  category    String
+  price       Int?
+  status      String   @default("active") // active | hidden | archived
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  provider profiles @relation(fields: [provider_id], references: [id], onDelete: Cascade)
+
+  @@index([provider_id])
+  @@index([status, category])
+}
+
+model service_categories {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String   @unique
+  created_at DateTime @default(now())
+}
+
+// ------------------------------------------------------------
+// EVENTS, ACCOMMODATION AND ROOMMATES
+// ------------------------------------------------------------
+
+model events {
+  id            String    @id @default(uuid()) @db.Uuid
+  organizer_id  String    @db.Uuid
+  university_id String?   @db.Uuid
+  title         String
+  description   String?
+  venue         String?
+  start_date    DateTime
+  end_date      DateTime?
+  capacity      Int?
+  status        String    @default("published") // draft | published | cancelled | archived
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  organizer     profiles              @relation(fields: [organizer_id], references: [id], onDelete: Cascade)
+  university    universities?         @relation(fields: [university_id], references: [id])
+  registrations event_registrations[]
+
+  @@index([organizer_id])
+  @@index([university_id])
+  @@index([start_date])
+  @@index([status])
+}
+
+model event_registrations {
+  id                  String   @id @default(uuid()) @db.Uuid
+  event_id            String   @db.Uuid
+  student_id          String   @db.Uuid
+  registration_status String   @default("registered") // registered | cancelled
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  event   events   @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  student profiles @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([event_id, student_id])
+  @@index([student_id])
+}
+
+model accommodations {
+  id              String   @id @default(uuid()) @db.Uuid
+  owner_id        String   @db.Uuid
+  university_id   String?  @db.Uuid
+  title           String
+  address         String?
+  description     String?
+  rent            Int?
+  room_type       String?
+  available_rooms Int      @default(1)
+  latitude        Float?
+  longitude       Float?
+  status          String   @default("active") // active | full | hidden | archived
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  owner      profiles               @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  university universities?          @relation(fields: [university_id], references: [id])
+  images     accommodation_images[]
+
+  @@index([owner_id])
+  @@index([university_id])
+  @@index([status])
+}
+
+model accommodation_images {
+  id               String   @id @default(uuid()) @db.Uuid
+  accommodation_id String   @db.Uuid
+  storage_path     String
+  created_at       DateTime @default(now())
+
+  accommodation accommodations @relation(fields: [accommodation_id], references: [id], onDelete: Cascade)
+
+  @@index([accommodation_id])
+}
+
+model roommate_listings {
+  id                 String    @id @default(uuid()) @db.Uuid
+  student_id         String    @db.Uuid
+  preferred_location String?
+  budget             Int?
+  move_in_date       DateTime?
+  preferences        String?
+  status             String    @default("active") // active | matched | hidden | archived
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @updatedAt
+
+  student profiles @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@index([student_id])
+  @@index([status])
+}
+
+// ------------------------------------------------------------
+// STUDY GROUPS AND COMMUNITY
+// ------------------------------------------------------------
+
+model study_groups {
+  id            String   @id @default(uuid()) @db.Uuid
+  creator_id    String   @db.Uuid
+  university_id String?  @db.Uuid
+  name          String
+  subject       String?
+  description   String?
+  status        String   @default("active") // active | archived
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  creator    profiles              @relation(fields: [creator_id], references: [id], onDelete: Cascade)
+  university universities?         @relation(fields: [university_id], references: [id])
+  members    study_group_members[]
+
+  @@index([creator_id])
+  @@index([university_id])
+  @@index([subject])
+}
+
+model study_group_members {
+  id                String   @id @default(uuid()) @db.Uuid
+  group_id          String   @db.Uuid
+  student_id        String   @db.Uuid
+  membership_status String   @default("pending") // pending | active | removed
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  group   study_groups @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  student profiles     @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([group_id, student_id])
+  @@index([student_id])
+}
+
+model posts {
+  id            String   @id @default(uuid()) @db.Uuid
+  author_id     String   @db.Uuid
+  university_id String?  @db.Uuid
+  content       String
+  status        String   @default("published") // published | hidden | removed
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  author     profiles       @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  university universities?  @relation(fields: [university_id], references: [id])
+  media      post_media[]
+  comments   comments[]
+  likes      post_likes[]
+
+  @@index([author_id])
+  @@index([university_id])
+  @@index([status, created_at])
+}
+
+model post_media {
+  id           String   @id @default(uuid()) @db.Uuid
+  post_id      String   @db.Uuid
+  storage_path String
+  created_at   DateTime @default(now())
+
+  post posts @relation(fields: [post_id], references: [id], onDelete: Cascade)
+
+  @@index([post_id])
+}
+
+model comments {
+  id         String   @id @default(uuid()) @db.Uuid
+  post_id    String   @db.Uuid
+  author_id  String   @db.Uuid
+  content    String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  post   posts    @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  author profiles @relation(fields: [author_id], references: [id], onDelete: Cascade)
+
+  @@index([post_id, created_at])
+  @@index([author_id])
+}
+
+model post_likes {
+  id         String   @id @default(uuid()) @db.Uuid
+  post_id    String   @db.Uuid
+  user_id    String   @db.Uuid
+  created_at DateTime @default(now())
+
+  post posts    @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user profiles @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([post_id, user_id])
+  @@index([user_id])
+}
+
+// ------------------------------------------------------------
+// CAMPUS DISCOVERY, ANNOUNCEMENTS AND OPPORTUNITIES
+// ------------------------------------------------------------
+
+model campus_locations {
+  id            String   @id @default(uuid()) @db.Uuid
+  university_id String?  @db.Uuid
+  name          String
+  category      String?
+  description   String?
+  latitude      Float?
+  longitude     Float?
+  address       String?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  university universities? @relation(fields: [university_id], references: [id])
+
+  @@index([university_id])
+  @@index([category])
+}
+
+model food_vendors {
+  id            String   @id @default(uuid()) @db.Uuid
+  owner_id      String   @db.Uuid
+  university_id String?  @db.Uuid
+  business_name String
+  description   String?
+  location      String?
+  latitude      Float?
+  longitude     Float?
+  opening_hours String?
+  status        String   @default("active") // active | hidden | archived
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  owner      profiles       @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  university universities?  @relation(fields: [university_id], references: [id])
+
+  @@index([owner_id])
+  @@index([university_id])
+  @@index([status])
+}
+
+model announcements {
+  id            String   @id @default(uuid()) @db.Uuid
+  author_id     String   @db.Uuid
+  university_id String?  @db.Uuid
+  title         String
+  content       String
+  priority      String   @default("normal") // low | normal | high | urgent
+  published_at  DateTime @default(now())
+  status        String   @default("published") // draft | published | archived
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  author     profiles       @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  university universities?  @relation(fields: [university_id], references: [id])
+
+  @@index([university_id])
+  @@index([status, published_at])
+}
+
+model opportunities {
+  id               String    @id @default(uuid()) @db.Uuid
+  publisher_id     String    @db.Uuid
+  university_id    String?   @db.Uuid
+  title            String
+  description      String?
+  opportunity_type String // scholarship | internship | job | other
+  deadline         DateTime?
+  application_url  String?
+  status           String    @default("published") // draft | published | closed | archived
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+
+  publisher  profiles       @relation(fields: [publisher_id], references: [id], onDelete: Cascade)
+  university universities?  @relation(fields: [university_id], references: [id])
+
+  @@index([publisher_id])
+  @@index([university_id])
+  @@index([opportunity_type, status])
+  @@index([deadline])
+}
+
+// ------------------------------------------------------------
+// MESSAGING AND NOTIFICATIONS
+// ------------------------------------------------------------
+
+model conversations {
+  id                String   @id @default(uuid()) @db.Uuid
+  conversation_type String   @default("direct") // direct
+  created_at        DateTime @default(now())
+
+  members  conversation_members[]
+  messages messages[]
+}
+
+model conversation_members {
+  id              String   @id @default(uuid()) @db.Uuid
+  conversation_id String   @db.Uuid
+  user_id         String   @db.Uuid
+  created_at      DateTime @default(now())
+
+  conversation conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  user         profiles      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([conversation_id, user_id])
+  @@index([user_id])
+}
+
+model messages {
+  id              String   @id @default(uuid()) @db.Uuid
+  conversation_id String   @db.Uuid
+  sender_id       String   @db.Uuid
+  content         String
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  conversation conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  sender       profiles      @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+
+  @@index([conversation_id, created_at])
+  @@index([sender_id])
+}
+
+model notifications {
+  id           String   @id @default(uuid()) @db.Uuid
+  user_id      String   @db.Uuid
+  title        String
+  message      String
+  type         String // announcement | event | message | verification | system
+  reference_id String?  @db.Uuid
+  is_read      Boolean  @default(false)
+  created_at   DateTime @default(now())
+
+  user profiles @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, is_read])
+  @@index([user_id, created_at])
+}
+
+model notification_preferences {
+  id                String   @id @default(uuid()) @db.Uuid
+  user_id           String   @db.Uuid
+  notification_type String
+  enabled           Boolean  @default(true)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  user profiles @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, notification_type])
+}
+
+// ------------------------------------------------------------
+// ORGANIZATIONS, VENDORS AND MODERATION
+// ------------------------------------------------------------
+
+model organizations {
+  id            String   @id @default(uuid()) @db.Uuid
+  university_id String?  @db.Uuid
+  name          String
+  description   String?
+  logo_path     String?
+  created_by    String   @db.Uuid
+  status        String   @default("active") // pending | active | hidden | archived
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  university universities?          @relation(fields: [university_id], references: [id])
+  creator    profiles               @relation(fields: [created_by], references: [id], onDelete: Cascade)
+  members    organization_members[]
+
+  @@index([university_id])
+  @@index([created_by])
+}
+
+model organization_members {
+  id                String   @id @default(uuid()) @db.Uuid
+  organization_id   String   @db.Uuid
+  student_id        String   @db.Uuid
+  role              String   @default("member") // member | admin
+  membership_status String   @default("pending") // pending | active | removed
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  organization organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  student      profiles      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([organization_id, student_id])
+  @@index([student_id])
+}
+
+model vendor_profiles {
+  id                  String   @id @default(uuid()) @db.Uuid
+  owner_id            String   @unique @db.Uuid
+  university_id       String?  @db.Uuid
+  business_name       String
+  description         String?
+  category            String?
+  location            String?
+  verification_status String   @default("pending") // pending | approved | rejected
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  owner      profiles       @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  university universities?  @relation(fields: [university_id], references: [id])
+
+  @@index([university_id])
+  @@index([verification_status])
+}
+
+model reports {
+  id               String   @id @default(uuid()) @db.Uuid
+  reporter_id      String   @db.Uuid
+  reported_user_id String?  @db.Uuid
+  content_type     String // post | comment | marketplace_listing | message | user ...
+  content_id       String?  @db.Uuid
+  reason           String
+  status           String   @default("open") // open | reviewing | resolved | dismissed
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  reporter      profiles             @relation("ReportReporter", fields: [reporter_id], references: [id], onDelete: Cascade)
+  reported_user profiles?            @relation("ReportReported", fields: [reported_user_id], references: [id])
+  actions       moderation_actions[]
+
+  @@index([status])
+  @@index([reporter_id])
+  @@index([reported_user_id])
+}
+
+// Audit trail: who took what action, on what, and when.
+// admin_id uses the default Restrict rule on purpose, so records of
+// moderation actions are never lost when an admin account is removed.
+model moderation_actions {
+  id         String   @id @default(uuid()) @db.Uuid
+  admin_id   String   @db.Uuid
+  report_id  String?  @db.Uuid
+  action     String // hide_content | remove_content | warn_user | suspend_user | dismiss
+  reason     String?
+  created_at DateTime @default(now())
+
+  admin  profiles @relation(fields: [admin_id], references: [id])
+  report reports? @relation(fields: [report_id], references: [id])
+
+  @@index([admin_id])
+  @@index([report_id])
+}
