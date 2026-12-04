@@ -65,14 +65,14 @@ const review = async (admin, id, input) => {
       reviewed_by: admin.id,
       reviewed_at: new Date(),
     },
-    {
-      user_id: existing.student_id,
+         {
+      userId: existing.student_id,
       title: approved ? 'Verification approved' : 'Verification rejected',
       message: approved
         ? 'Your student verification has been approved.'
         : `Your verification was rejected: ${input.review_note}`,
       type: 'verification',
-      reference_id: id,
+      referenceId: id,
     }
   );
 
