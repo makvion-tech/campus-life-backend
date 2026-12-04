@@ -45,4 +45,19 @@ const updatePreferences = async (user, preferences) => {
   return getPreferences(user);
 };
 
-module.exports = { list, unreadCount, markRead, markAllRead, getPreferences, updatePreferences };
+// Creates a notification for a user. Skips it if the user turned that type off.
+// Pass `tx` to write inside the caller's transaction. Returns the row, or null if skipped.
+const notify = async ({ userId, type, title, message, referenceId = null }, tx) => {
+  if (!TYPES.includes(type)) throw new Error(`Invalid notification type: ${type}`);
+  if (!userId || !title || !message) throw new Error('notify requires userId, title and message');
+
+  const pref = await repository.findPreference(userId, type, tx);
+  if (pref && pref.enabled === false) return null;
+
+  return repository.create(
+    { user_id: userId, type, title, message, reference_id: referenceId },
+    tx
+  );
+};
+
+module.exports = { list, unreadCount, markRead, markAllRead, getPreferences, updatePreferences, notify };

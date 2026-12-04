@@ -1,5 +1,5 @@
 const prisma = require('../../config/database');
-
+const notificationsService = require('../notifications/notifications.service');
 // Only the student fields an admin needs to see
 const studentSelect = {
   id: true,
@@ -46,6 +46,8 @@ const list = async (where, skip, take) => {
 
 // Updates the request and notifies the student in ONE transaction.
 // Only a request that is still "pending" can be reviewed. Returns null if it was already reviewed.
+// Updates the request and notifies the student in ONE transaction.
+// Only a request that is still "pending" can be reviewed. Returns null if it was already reviewed.
 const review = (id, data, notification) =>
   prisma.$transaction(async (tx) => {
     const result = await tx.verification_requests.updateMany({
@@ -54,7 +56,7 @@ const review = (id, data, notification) =>
     });
     if (result.count === 0) return null;
 
-    await tx.notifications.create({ data: notification });
+    await notificationsService.notify(notification, tx);
     return tx.verification_requests.findUnique({ where: { id } });
   });
 
