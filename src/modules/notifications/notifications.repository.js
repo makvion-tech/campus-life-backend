@@ -28,4 +28,12 @@ const savePreferences = (userId, preferences) =>
     )
   );
 
-module.exports = { list, count, findOne, markRead, findPreferences, savePreferences };
+  // `client` is the prisma client by default, or a transaction client (tx).
+const create = (data, client = prisma) => client.notifications.create({ data });
+
+const findPreference = (userId, notification_type, client = prisma) =>
+  client.notification_preferences.findUnique({
+    where: { user_id_notification_type: { user_id: userId, notification_type } },
+  });
+
+module.exports = { list, count, findOne, markRead, findPreferences, savePreferences, findPreference, create };
