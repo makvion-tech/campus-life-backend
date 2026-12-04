@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { sendSuccess } = require('../utils/ApiResponse');
 const verificationRoutes = require('../modules/verification/verification.routes');
 const announcementRoutes = require('../modules/announcements/announcements.routes');
+const directoryRoutes = require('../modules/directory/directory.routes');
 const notificationRoutes = require('../modules/notifications/notifications.routes');
 
 router.get('/health', (req, res) => {
@@ -15,6 +16,9 @@ router.use('/announcements', announcementRoutes.publicRoutes);
 router.use('/admin/announcements', announcementRoutes.adminRoutes);
 
 router.use('/notifications', notificationRoutes);
+
+router.use('/directory', directoryRoutes.publicRoutes);
+router.use('/admin/directory', directoryRoutes.adminRoutes);
 
 // Each new module is registered here.
 
