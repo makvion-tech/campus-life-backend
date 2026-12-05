@@ -21,6 +21,15 @@ router.use('/food-vendors', require('../modules/foodVendors/foodVendors.routes')
 router.use('/accommodations', require('../modules/accommodation/accommodation.routes'));
 router.use('/roommates', require('../modules/roommates/roommates.routes'));
 router.use('/opportunities', require('../modules/opportunities/opportunities.routes'));
+router.use('/study-groups', require('../modules/studyGroups/studyGroups.routes'));
+router.use('/organizations', require('../modules/organizations/organizations.routes'));
+router.use('/vendors', require('../modules/vendors/vendors.routes'));
+router.use('/posts', require('../modules/community/community.routes').postsRoutes);
+router.use('/comments', require('../modules/community/community.routes').commentsRoutes);
+router.use('/conversations', require('../modules/messaging/messaging.routes').conversationsRoutes);
+router.use('/messages', require('../modules/messaging/messaging.routes').messagesRoutes);
+router.use('/admin/reports', require('../modules/moderation/moderation.routes').reportsRoutes);
+router.use('/admin/moderation', require('../modules/moderation/moderation.routes').moderationRoutes);
 
 // From main
 router.use('/verification', verificationRoutes.studentRoutes);
