@@ -25,21 +25,65 @@ const getVisible = async (user, id) => {
   return announcement;
 };
 
+const canManage = (admin, a) =>
+  a.university_id === admin.university_id ||
+  (a.university_id === null && a.author_id === admin.id);
+
+const getManageable = async (admin, id) => {
+  const existing = await repository.findOne({ id });
+  // 404, not 403, so admins can't probe other universities' announcements
+  if (!existing || !canManage(admin, existing)) {
+    throw new ApiError(404, 'Announcement not found');
+  }
+  return existing;
+};
+
 const create = async (admin, input) => {
+  const university_id =
+    input.university_id === undefined ? admin.university_id : input.university_id;
+
+  if (university_id && university_id !== admin.university_id) {
+    throw new ApiError(403, 'You can only post to your own university');
+  }
+
+  const unpublished = input.status === 'draft' || input.status === 'archived';
+  const published_at = unpublished
+    ? input.published_at ?? null
+    : input.published_at ?? new Date();
+
   return repository.create({
     author_id: admin.id,
     title: input.title,
     content: input.content,
     priority: input.priority,
     status: input.status,
-    published_at: input.published_at,
-    // not provided -> the admin's own university; null -> all universities
-    university_id: input.university_id === undefined ? admin.university_id : input.university_id,
+    published_at,
+    university_id,
   });
 };
 
-const update = async (id, input) => repository.update(id, input);
+const update = async (admin, id, input) => {
+  const existing = await getManageable(admin, id);
+  const data = { ...input };
 
-const remove = async (id) => repository.remove(id);
+  if (input.university_id && input.university_id !== admin.university_id) {
+    throw new ApiError(403, 'You can only post to your own university');
+  }
+
+  if (input.published_at === undefined) {
+    if (input.status === 'published' && existing.status !== 'published') {
+      data.published_at = new Date(); // stamp when it actually goes live
+    } else if (input.status === 'draft') {
+      data.published_at = null;
+    }
+  }
+
+  return repository.update(id, data);
+};
+
+const remove = async (admin, id) => {
+  await getManageable(admin, id);
+  return repository.remove(id);
+};
 
 module.exports = { listVisible, getVisible, create, update, remove };
