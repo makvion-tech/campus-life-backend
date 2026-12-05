@@ -15,7 +15,7 @@ const getDashboard = async (admin) => {
         repository.countUsers({ account_status: status, ...scope(admin) })
       )
     ),
-    repository.countPendingVerifications(),
+        repository.countPendingVerifications(admin.university_id),
     repository.countOpenReports(),
   ]);
   const users = Object.fromEntries(STATUSES.map((status, i) => [status, counts[i]]));

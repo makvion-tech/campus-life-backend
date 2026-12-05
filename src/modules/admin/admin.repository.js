@@ -22,8 +22,10 @@ const detailSelect = {
 };
 
 const countUsers = (where) => prisma.profiles.count({ where });
-const countPendingVerifications = () =>
-  prisma.verification_requests.count({ where: { status: 'pending' } });
+const countPendingVerifications = (university_id) =>
+  prisma.verification_requests.count({
+    where: { status: 'pending', student: { university_id } },
+  });
 const countOpenReports = () => prisma.reports.count({ where: { status: 'open' } });
 
 const listUsers = async (where, skip, take) => {
