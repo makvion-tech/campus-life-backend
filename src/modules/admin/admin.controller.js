@@ -2,17 +2,17 @@ const service = require('./admin.service');
 const { sendSuccess } = require('../../utils/ApiResponse');
 
 const getDashboard = async (req, res) => {
-  const data = await service.getDashboard();
+  const data = await service.getDashboard(req.user);
   sendSuccess(res, { message: 'Dashboard retrieved successfully', data });
 };
 
 const listUsers = async (req, res) => {
-  const { items, meta } = await service.listUsers(req.query);
+  const { items, meta } = await service.listUsers(req.user, req.query);
   sendSuccess(res, { message: 'Users retrieved successfully', data: items, meta });
 };
 
 const getUser = async (req, res) => {
-  const data = await service.getUser(req.params.id);
+  const data = await service.getUser(req.user, req.params.id);
   sendSuccess(res, { message: 'User retrieved successfully', data });
 };
 
