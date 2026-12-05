@@ -16,4 +16,14 @@ const updateMe = async (req, res) => {
   sendSuccess(res, { message: 'Profile updated successfully', data: profile });
 };
 
-module.exports = { createProfile, getMe, updateMe };
+const getOne = async (req, res) => {
+  const profile = await service.getPublicProfile(req.user, req.params.id);
+  sendSuccess(res, { message: 'Student retrieved successfully', data: profile });
+};
+
+const removeMe = async (req, res) => {
+  await service.deleteMyAccount(req.user);
+  sendSuccess(res, { message: 'Account deleted successfully' });
+};
+
+module.exports = { createProfile, getMe, updateMe, getOne, removeMe };
