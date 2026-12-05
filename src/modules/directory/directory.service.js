@@ -44,15 +44,42 @@ const getOne = async (user, id) => {
   return location;
 };
 
-const create = (admin, input) =>
-  repository.create({
-    ...input,
-    university_id: input.university_id === undefined ? admin.university_id : input.university_id,
-  });
+// An admin can only manage locations of their own university.
+const canManage = (admin, location) => location.university_id === admin.university_id;
 
-// A missing id raises Prisma P2025, which the error handler turns into 404.
-const update = (id, input) => repository.update(id, input);
+const getManageable = async (admin, id) => {
+  const location = await repository.findOne({ id });
+  // 404, not 403, so admins can't probe other universities' locations
+  if (!location || !canManage(admin, location)) {
+    throw new ApiError(404, 'Location not found');
+  }
+  return location;
+};
 
-const remove = (id) => repository.remove(id);
+const create = (admin, input) => {
+  const university_id =
+    input.university_id === undefined ? admin.university_id : input.university_id;
+
+  if (university_id && university_id !== admin.university_id) {
+    throw new ApiError(403, 'You can only add locations to your own university');
+  }
+
+  return repository.create({ ...input, university_id });
+};
+
+const update = async (admin, id, input) => {
+  await getManageable(admin, id);
+
+  if (input.university_id && input.university_id !== admin.university_id) {
+    throw new ApiError(403, 'You can only add locations to your own university');
+  }
+
+  return repository.update(id, input);
+};
+
+const remove = async (admin, id) => {
+  await getManageable(admin, id);
+  return repository.remove(id);
+};
 
 module.exports = { list, search, getOne, create, update, remove };
