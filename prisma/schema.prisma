@@ -432,7 +432,7 @@ model announcements {
   title         String
   content       String
   priority      String   @default("normal") // low | normal | high | urgent
-  published_at  DateTime @default(now())
+  published_at  DateTime?
   status        String   @default("published") // draft | published | archived
   created_at    DateTime @default(now())
   updated_at    DateTime @updatedAt
