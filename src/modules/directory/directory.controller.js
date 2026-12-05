@@ -22,12 +22,12 @@ const create = async (req, res) => {
 };
 
 const update = async (req, res) => {
-  const data = await service.update(req.params.id, req.body);
+  const data = await service.update(req.user, req.params.id, req.body);
   sendSuccess(res, { message: 'Location updated successfully', data });
 };
 
 const remove = async (req, res) => {
-  await service.remove(req.params.id);
+  await service.remove(req.user, req.params.id);
   sendSuccess(res, { message: 'Location deleted successfully' });
 };
 
