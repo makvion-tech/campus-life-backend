@@ -16,7 +16,9 @@ const createProfileSchema = z.object({
   bio: optionalText(500),
 });
 
+// A student cannot change university after creating the profile.
 const updateProfileSchema = createProfileSchema
+  .omit({ university_id: true })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Provide at least one field to update',

@@ -29,16 +29,26 @@ const getMine = async (user) => {
   return latest || { status: 'not_submitted' };
 };
 
-const listForAdmin = async (query) => {
+// An admin only handles requests from students of their own university.
+const findManageable = async (admin, id) => {
+  const request = await repository.findById(id);
+  // 404, not 403, so admins can't probe other universities' requests
+  if (!request || request.student.university_id !== admin.university_id) {
+    throw new ApiError(404, 'Verification request not found');
+  }
+  return request;
+};
+
+const listForAdmin = async (admin, query) => {
   const { page, limit, skip } = getPagination(query);
-  const where = query.status ? { status: query.status } : {};
+  const where = { student: { university_id: admin.university_id } };
+  if (query.status) where.status = query.status;
   const { items, total } = await repository.list(where, skip, limit);
   return { items, meta: buildMeta(page, limit, total) };
 };
 
-const getForAdmin = async (id) => {
-  const request = await repository.findById(id);
-  if (!request) throw new ApiError(404, 'Verification request not found');
+const getForAdmin = async (admin, id) => {
+  const request = await findManageable(admin, id);
 
   // The document bucket is private, so give the admin a temporary link (10 minutes).
   const { data, error } = await supabaseAdmin.storage
@@ -49,8 +59,7 @@ const getForAdmin = async (id) => {
 };
 
 const review = async (admin, id, input) => {
-  const existing = await repository.findById(id);
-  if (!existing) throw new ApiError(404, 'Verification request not found');
+  const existing = await findManageable(admin, id);
   if (existing.status !== 'pending') {
     throw new ApiError(409, 'This request has already been reviewed');
   }
@@ -65,7 +74,7 @@ const review = async (admin, id, input) => {
       reviewed_by: admin.id,
       reviewed_at: new Date(),
     },
-         {
+    {
       userId: existing.student_id,
       title: approved ? 'Verification approved' : 'Verification rejected',
       message: approved

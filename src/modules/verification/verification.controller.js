@@ -16,12 +16,12 @@ const getMine = async (req, res) => {
 };
 
 const listForAdmin = async (req, res) => {
-  const { items, meta } = await service.listForAdmin(req.query);
+  const { items, meta } = await service.listForAdmin(req.user, req.query);
   sendSuccess(res, { message: 'Verification requests retrieved successfully', data: items, meta });
 };
 
 const getForAdmin = async (req, res) => {
-  const data = await service.getForAdmin(req.params.id);
+  const data = await service.getForAdmin(req.user, req.params.id);
   sendSuccess(res, { message: 'Verification request retrieved successfully', data });
 };
 
