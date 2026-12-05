@@ -5,9 +5,16 @@ const { STATUSES } = require('./admin.validation');
 
 const format = (user) => ({ ...user, roles: user.roles.map((r) => r.role) });
 
-const getDashboard = async () => {
+// An admin only sees and manages users of their own university.
+const scope = (admin) => ({ university_id: admin.university_id });
+
+const getDashboard = async (admin) => {
   const [counts, pendingVerifications, openReports] = await Promise.all([
-    Promise.all(STATUSES.map((status) => repository.countUsers({ account_status: status }))),
+    Promise.all(
+      STATUSES.map((status) =>
+        repository.countUsers({ account_status: status, ...scope(admin) })
+      )
+    ),
     repository.countPendingVerifications(),
     repository.countOpenReports(),
   ]);
@@ -16,9 +23,9 @@ const getDashboard = async () => {
   return { users, pending_verifications: pendingVerifications, open_reports: openReports };
 };
 
-const listUsers = async (query) => {
+const listUsers = async (admin, query) => {
   const { page, limit, skip } = getPagination(query);
-  const where = {};
+  const where = { ...scope(admin) };
   if (query.status) where.account_status = query.status;
   const search = query.search?.trim();
   if (search) {
@@ -30,9 +37,12 @@ const listUsers = async (query) => {
   return { items: items.map(format), meta: buildMeta(page, limit, total) };
 };
 
-const getUser = async (id) => {
+const getUser = async (admin, id) => {
   const user = await repository.findUser(id);
-  if (!user) throw new ApiError(404, 'User not found');
+  // 404, not 403, so admins can't probe other universities' users
+  if (!user || user.university_id !== admin.university_id) {
+    throw new ApiError(404, 'User not found');
+  }
   return format(user);
 };
 
@@ -40,7 +50,7 @@ const changeStatus = async (admin, id, status) => {
   if (id === admin.id) {
     throw new ApiError(403, 'You cannot change your own account status');
   }
-  await getUser(id);
+  await getUser(admin, id);
   return format(await repository.updateStatus(id, status));
 };
 
