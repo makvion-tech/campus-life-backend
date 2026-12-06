@@ -1,5 +1,6 @@
 const repository = require('./studyGroups.repository');
 const ApiError = require('../../utils/ApiError');
+const notificationsService = require('../notifications/notifications.service');
 
 // Joining is instant for now. The API catalogue has no endpoint for approving
 // requests, so change this to 'pending' only after an approval endpoint is agreed.
@@ -101,14 +102,23 @@ const join = async (user, id) => {
     throw new ApiError(409, 'Your request to join is already pending');
   }
 
+  let membership;
   try {
-    return existing
+    membership = existing
       ? await repository.setMembershipStatus(existing.id, JOIN_STATUS)
       : await repository.createMembership({ group_id: id, student_id: user.id, membership_status: JOIN_STATUS });
   } catch (err) {
     if (isUniqueViolation(err)) throw new ApiError(409, 'You are already a member of this group');
     throw err;
   }
+
+  // Tell the person who runs the group. A failed notification must never undo the join.
+  if (group.creator_id && group.creator_id !== user.id) {
+    notificationsService
+      .notify({ userId: group.creator_id, type: 'system', title: 'New member in your study group', message: (user.full_name || 'A student') + ' joined ' + group.name, referenceId: id })
+      .catch((err) => console.error('Could not create the join notification:', err.message));
+  }
+  return membership;
 };
 
 const leave = async (user, id) => {

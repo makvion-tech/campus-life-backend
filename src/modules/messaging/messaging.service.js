@@ -1,5 +1,6 @@
 const repository = require('./messaging.repository');
 const ApiError = require('../../utils/ApiError');
+const notificationsService = require('../notifications/notifications.service');
 
 // Conversations are one-to-one for the first release.
 const shapeConversation = (conversation, viewerId) => {
@@ -68,11 +69,35 @@ const listMessages = async (user, conversationId, { skip, limit }) => {
 const sendMessage = async (user, conversationId, input) => {
   await requireMembership(conversationId, user.id);
   // sender_id always comes from the verified user, never the request body.
-  return repository.createMessage({
+  const message = await repository.createMessage({
     conversation_id: conversationId,
     sender_id: user.id,
     content: input.content,
   });
+  await notifyRecipients(user, conversationId, input.content);
+  return message;
+};
+
+// Tell the other person in the chat. A failed notification must never lose the message itself.
+const notifyRecipients = async (user, conversationId, content) => {
+  try {
+    const conversation = await repository.findConversationById(conversationId);
+    const others = (conversation?.members || []).map((m) => m.user.id).filter((id) => id !== user.id);
+    const snippet = content.length > 80 ? content.slice(0, 77) + '...' : content;
+    await Promise.all(
+      others.map((userId) =>
+        notificationsService.notify({
+          userId,
+          type: 'message',
+          title: 'New message from ' + (user.full_name || 'a student'),
+          message: snippet,
+          referenceId: conversationId,
+        })
+      )
+    );
+  } catch (err) {
+    console.error('Could not create the message notification:', err.message);
+  }
 };
 
 const getOwnMessage = async (user, id) => {

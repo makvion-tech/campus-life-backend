@@ -1,5 +1,6 @@
 const repository = require('./organizations.repository');
 const ApiError = require('../../utils/ApiError');
+const notificationsService = require('../notifications/notifications.service');
 
 // Joining is instant for now. The API catalogue has no endpoint for approving
 // requests, so change this to 'pending' only after an approval endpoint is agreed.
@@ -111,8 +112,9 @@ const join = async (user, id) => {
     throw new ApiError(409, 'Your request to join is already pending');
   }
 
+  let membership;
   try {
-    return existing
+    membership = existing
       ? await repository.setMembershipStatus(existing.id, JOIN_STATUS)
       : await repository.createMembership({
           organization_id: id,
@@ -124,6 +126,14 @@ const join = async (user, id) => {
     if (isUniqueViolation(err)) throw new ApiError(409, 'You are already a member of this organization');
     throw err;
   }
+
+  // Tell the person who runs the club. A failed notification must never undo the join.
+  if (org.created_by && org.created_by !== user.id) {
+    notificationsService
+      .notify({ userId: org.created_by, type: 'system', title: 'New member in your club', message: (user.full_name || 'A student') + ' joined ' + org.name, referenceId: id })
+      .catch((err) => console.error('Could not create the join notification:', err.message));
+  }
+  return membership;
 };
 
 const leave = async (user, id) => {
