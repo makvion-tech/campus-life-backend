@@ -16,6 +16,20 @@ const list = async (where, skip, take) => {
   return { items, total };
 };
 
+const listByCreated = async (where, skip, take) => {
+  const [items, total] = await Promise.all([
+    prisma.announcements.findMany({
+      where,
+      include: { author: { select: authorSelect } },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take,
+    }),
+    prisma.announcements.count({ where }),
+  ]);
+  return { items, total };
+};
+
 const findOne = (where) =>
   prisma.announcements.findFirst({
     where,
@@ -28,4 +42,4 @@ const update = (id, data) => prisma.announcements.update({ where: { id }, data }
 
 const remove = (id) => prisma.announcements.delete({ where: { id } });
 
-module.exports = { list, findOne, create, update, remove };
+module.exports = { list, listByCreated, findOne, create, update, remove };

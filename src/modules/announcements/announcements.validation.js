@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
-const STATUSES = ['draft', 'published', 'archived'];
+const STATUSES = ['draft', 'published', 'archived']; // plus 'pending', which only the server sets for student news
 const IMAGE_PREFIX = 'news-images/';
 
 const imagePath = z
@@ -61,10 +61,16 @@ const listQuerySchema = z.object({
   priority: z.enum(PRIORITIES, oneOf('Priority', PRIORITIES)).optional(),
 });
 
+const ADMIN_STATUSES = ['pending', ...STATUSES];
+const adminListQuerySchema = z.object({
+  status: z.enum(ADMIN_STATUSES, oneOf('Status', ADMIN_STATUSES)).optional(),
+});
+
 module.exports = {
   createAnnouncementSchema,
   updateAnnouncementSchema,
   createNewsSchema,
   updateNewsSchema,
   listQuerySchema,
+  adminListQuerySchema,
 };

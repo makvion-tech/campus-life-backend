@@ -436,7 +436,7 @@ model announcements {
   image_path    String?
   priority      String   @default("normal") // low | normal | high | urgent
   published_at  DateTime?
-  status        String   @default("published") // draft | published | archived
+  status        String   @default("published") // draft | pending | published | archived
   created_at    DateTime @default(now())
   updated_at    DateTime @updatedAt
 

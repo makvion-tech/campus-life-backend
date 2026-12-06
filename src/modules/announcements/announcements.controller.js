@@ -37,12 +37,12 @@ const remove = async (req, res) => {
 
 const createNews = async (req, res) => {
   const data = await service.createNews(req.user, req.body);
-  sendSuccess(res, { statusCode: 201, message: 'News posted successfully', data });
+  sendSuccess(res, { statusCode: 201, message: 'News submitted for approval', data });
 };
 
 const updateOwn = async (req, res) => {
   const data = await service.updateOwn(req.user, req.params.id, req.body);
-  sendSuccess(res, { message: 'News updated successfully', data });
+  sendSuccess(res, { message: 'News updated and sent for approval', data });
 };
 
 const removeOwn = async (req, res) => {
@@ -50,4 +50,14 @@ const removeOwn = async (req, res) => {
   sendSuccess(res, { message: 'News deleted successfully' });
 };
 
-module.exports = { list, getOne, create, update, remove, createNews, updateOwn, removeOwn };
+const listMine = async (req, res) => {
+  const { items, meta } = await service.listMine(req.user, req.query);
+  sendSuccess(res, { message: 'Your news retrieved successfully', data: items, meta });
+};
+
+const adminList = async (req, res) => {
+  const { items, meta } = await service.listForAdmin(req.user, req.query);
+  sendSuccess(res, { message: 'News retrieved successfully', data: items, meta });
+};
+
+module.exports = { list, getOne, create, update, remove, createNews, updateOwn, removeOwn, listMine, adminList };

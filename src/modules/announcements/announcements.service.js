@@ -20,7 +20,7 @@ const listVisible = async (user, query) => {
 };
 
 const getVisible = async (user, id) => {
-  const announcement = await repository.findOne({ id, ...visibleTo(user) });
+  const announcement = await repository.findOne({ id, OR: [visibleTo(user), { author_id: user.id }] });
   if (!announcement) throw new ApiError(404, 'Announcement not found');
   return announcement;
 };
@@ -38,7 +38,7 @@ const getManageable = async (admin, id) => {
   return existing;
 };
 
-// Students post news in their own right: it goes live at once and stays theirs to edit or remove.
+// Students post news in their own right, but an admin approves it before anyone else sees it.
 const createNews = (user, input) =>
   repository.create({
     author_id: user.id,
@@ -47,9 +47,25 @@ const createNews = (user, input) =>
     content: input.content,
     image_path: input.image_path ?? null,
     priority: 'normal',
-    status: 'published',
-    published_at: new Date(),
+    status: 'pending',
+    published_at: null,
   });
+
+// A student's own posts in every state, so they can see what is waiting or was turned down.
+const listMine = async (user, query) => {
+  const { page, limit, skip } = getPagination(query);
+  const { items, total } = await repository.listByCreated({ author_id: user.id }, skip, limit);
+  return { items, meta: buildMeta(page, limit, total) };
+};
+
+// Everything an admin can moderate for their university, with an optional status filter.
+const listForAdmin = async (admin, query) => {
+  const { page, limit, skip } = getPagination(query);
+  const where = { OR: [{ university_id: admin.university_id }, { university_id: null, author_id: admin.id }] };
+  if (query.status) where.status = query.status;
+  const { items, total } = await repository.listByCreated(where, skip, limit);
+  return { items, meta: buildMeta(page, limit, total) };
+};
 
 const getOwned = async (user, id) => {
   const existing = await repository.findOne({ id });
@@ -57,9 +73,10 @@ const getOwned = async (user, id) => {
   return existing;
 };
 
+// Any edit sends the story back for approval, so approved text cannot be swapped afterwards.
 const updateOwn = async (user, id, input) => {
   await getOwned(user, id);
-  return repository.update(id, input);
+  return repository.update(id, { ...input, status: 'pending' });
 };
 
 const removeOwn = async (user, id) => {
@@ -116,4 +133,4 @@ const remove = async (admin, id) => {
   return repository.remove(id);
 };
 
-module.exports = { listVisible, getVisible, create, update, remove, createNews, updateOwn, removeOwn };
+module.exports = { listVisible, getVisible, create, update, remove, createNews, updateOwn, removeOwn, listMine, listForAdmin };
