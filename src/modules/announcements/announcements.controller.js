@@ -35,4 +35,19 @@ const remove = async (req, res) => {
   sendSuccess(res, { message: 'Announcement deleted successfully' });
 };
 
-module.exports = { list, getOne, create, update, remove };
+const createNews = async (req, res) => {
+  const data = await service.createNews(req.user, req.body);
+  sendSuccess(res, { statusCode: 201, message: 'News posted successfully', data });
+};
+
+const updateOwn = async (req, res) => {
+  const data = await service.updateOwn(req.user, req.params.id, req.body);
+  sendSuccess(res, { message: 'News updated successfully', data });
+};
+
+const removeOwn = async (req, res) => {
+  await service.removeOwn(req.user, req.params.id);
+  sendSuccess(res, { message: 'News deleted successfully' });
+};
+
+module.exports = { list, getOne, create, update, remove, createNews, updateOwn, removeOwn };

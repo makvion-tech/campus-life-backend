@@ -38,6 +38,35 @@ const getManageable = async (admin, id) => {
   return existing;
 };
 
+// Students post news in their own right: it goes live at once and stays theirs to edit or remove.
+const createNews = (user, input) =>
+  repository.create({
+    author_id: user.id,
+    university_id: user.university_id || null,
+    title: input.title,
+    content: input.content,
+    image_path: input.image_path ?? null,
+    priority: 'normal',
+    status: 'published',
+    published_at: new Date(),
+  });
+
+const getOwned = async (user, id) => {
+  const existing = await repository.findOne({ id });
+  if (!existing || existing.author_id !== user.id) throw new ApiError(404, 'News post not found');
+  return existing;
+};
+
+const updateOwn = async (user, id, input) => {
+  await getOwned(user, id);
+  return repository.update(id, input);
+};
+
+const removeOwn = async (user, id) => {
+  await getOwned(user, id);
+  await repository.remove(id);
+};
+
 const create = async (admin, input) => {
   const university_id =
     input.university_id === undefined ? admin.university_id : input.university_id;
@@ -55,6 +84,7 @@ const create = async (admin, input) => {
     author_id: admin.id,
     title: input.title,
     content: input.content,
+    image_path: input.image_path ?? null,
     priority: input.priority,
     status: input.status,
     published_at,
@@ -86,4 +116,4 @@ const remove = async (admin, id) => {
   return repository.remove(id);
 };
 
-module.exports = { listVisible, getVisible, create, update, remove };
+module.exports = { listVisible, getVisible, create, update, remove, createNews, updateOwn, removeOwn };

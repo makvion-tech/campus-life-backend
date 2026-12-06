@@ -8,6 +8,8 @@ const ROLES = require('../../utils/roles');
 const {
   createAnnouncementSchema,
   updateAnnouncementSchema,
+  createNewsSchema,
+  updateNewsSchema,
   listQuerySchema,
 } = require('./announcements.validation');
 
@@ -16,6 +18,9 @@ const publicRoutes = express.Router();
 
 publicRoutes.get('/', authenticate, requireProfile, validate({ query: listQuerySchema }), controller.list);
 publicRoutes.get('/:id', authenticate, requireProfile, validate({ params: idParamSchema }), controller.getOne);
+publicRoutes.post('/', authenticate, requireProfile, validate({ body: createNewsSchema }), controller.createNews);
+publicRoutes.patch('/:id', authenticate, requireProfile, validate({ params: idParamSchema, body: updateNewsSchema }), controller.updateOwn);
+publicRoutes.delete('/:id', authenticate, requireProfile, validate({ params: idParamSchema }), controller.removeOwn);
 
 // Admin routes, mounted at /api/v1/admin/announcements
 const adminRoutes = express.Router();

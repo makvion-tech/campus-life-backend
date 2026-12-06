@@ -433,6 +433,7 @@ model announcements {
   university_id String?  @db.Uuid
   title         String
   content       String
+  image_path    String?
   priority      String   @default("normal") // low | normal | high | urgent
   published_at  DateTime?
   status        String   @default("published") // draft | published | archived
