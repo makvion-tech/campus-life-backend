@@ -4,6 +4,19 @@ const EVENT_STATUSES = ['draft', 'published', 'cancelled', 'archived'];
 const SORTS = ['soonest', 'latest'];
 const WHEN = ['upcoming', 'past', 'all'];
 const REGISTRATION_STATUSES = ['registered', 'cancelled'];
+const IMAGE_PREFIX = 'event-images/';
+
+const imagePath = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300, 'Image path is too long')
+  .refine((p) => p.startsWith(IMAGE_PREFIX), { message: 'Image path must start with ' + IMAGE_PREFIX })
+  .refine((p) => !p.includes('..') && !p.includes('\\') && !p.includes('//'), {
+    message: 'Image path contains invalid characters',
+  })
+  .nullable()
+  .optional();
 
 const dateField = (label) =>
   z.coerce.date({ errorMap: () => ({ message: label + ' must be a valid date and time' }) });
@@ -25,6 +38,7 @@ const eventObject = z.object({
     .max(100000)
     .nullable()
     .optional(),
+  image_path: imagePath,
   status: z
     .enum(EVENT_STATUSES, { errorMap: () => ({ message: 'Status must be one of: ' + EVENT_STATUSES.join(', ') }) })
     .optional(),

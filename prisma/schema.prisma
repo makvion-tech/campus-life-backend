@@ -201,6 +201,7 @@ model events {
   start_date    DateTime
   end_date      DateTime?
   capacity      Int?
+  image_path    String?
   status        String    @default("published") // draft | published | cancelled | archived
   created_at    DateTime  @default(now())
   updated_at    DateTime  @updatedAt
