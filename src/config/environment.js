@@ -12,9 +12,13 @@ for (const key of required) {
 module.exports = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 4000,
-  clientOrigins: (process.env.CLIENT_ORIGINS || 'http://localhost:5173')
-    .split(',')
-    .map((origin) => origin.trim()),
+  clientOrigins: [
+    ...new Set([
+      'http://localhost:5173',
+      'https://campus00life.netlify.app',
+      ...(process.env.CLIENT_ORIGINS || '').split(','),
+    ].map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean)),
+  ],
   supabaseUrl: process.env.SUPABASE_URL,
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
 };
