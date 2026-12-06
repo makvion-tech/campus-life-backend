@@ -74,23 +74,23 @@ const sendMessage = async (user, conversationId, input) => {
     sender_id: user.id,
     content: input.content,
   });
-  await notifyRecipients(user, conversationId, input.content);
+  await notifyRecipients(user, conversationId);
   return message;
 };
 
-// Tell the other person in the chat. A failed notification must never lose the message itself.
-const notifyRecipients = async (user, conversationId, content) => {
+// Tell the other person in the chat, without copying the text: a deleted or edited message must not live on in a notification.
+// A failed notification must never lose the message itself.
+const notifyRecipients = async (user, conversationId) => {
   try {
     const conversation = await repository.findConversationById(conversationId);
     const others = (conversation?.members || []).map((m) => m.user.id).filter((id) => id !== user.id);
-    const snippet = content.length > 80 ? content.slice(0, 77) + '...' : content;
     await Promise.all(
       others.map((userId) =>
         notificationsService.notify({
           userId,
           type: 'message',
           title: 'New message from ' + (user.full_name || 'a student'),
-          message: snippet,
+          message: 'Open the chat to read it.',
           referenceId: conversationId,
         })
       )
