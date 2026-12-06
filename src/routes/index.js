@@ -23,6 +23,9 @@ router.use('/roommates', require('../modules/roommates/roommates.routes'));
 router.use('/opportunities', require('../modules/opportunities/opportunities.routes'));
 router.use('/study-groups', require('../modules/studyGroups/studyGroups.routes'));
 router.use('/organizations', require('../modules/organizations/organizations.routes'));
+// Chat and shared links inside a study group or a club (members only)
+router.use('/study-groups/:groupId', require('../modules/groupSpace/groupSpace.routes')('study_group'));
+router.use('/organizations/:groupId', require('../modules/groupSpace/groupSpace.routes')('organization'));
 router.use('/vendors', require('../modules/vendors/vendors.routes'));
 router.use('/posts', require('../modules/community/community.routes').postsRoutes);
 router.use('/comments', require('../modules/community/community.routes').commentsRoutes);

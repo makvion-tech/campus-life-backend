@@ -634,3 +634,34 @@ model moderation_actions {
   @@index([admin_id])
   @@index([report_id])
 }
+
+// ------------------------------------------------------------
+// GROUP SPACE: chat and shared links for study groups and clubs
+// ------------------------------------------------------------
+// The tables hold a plain group_type ('study_group' or 'organization') and group_id, so one table
+// serves both. The sender and the person who added a link are plain profile ids; the foreign keys
+// live in the migration, and the service looks the names up.
+model group_messages {
+  id         String   @id @default(uuid()) @db.Uuid
+  group_type String
+  group_id   String   @db.Uuid
+  sender_id  String   @db.Uuid
+  content    String
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  @@index([group_type, group_id, created_at])
+}
+
+model group_resources {
+  id          String   @id @default(uuid()) @db.Uuid
+  group_type  String
+  group_id    String   @db.Uuid
+  added_by    String   @db.Uuid
+  title       String
+  url         String
+  description String?
+  created_at  DateTime @default(now())
+
+  @@index([group_type, group_id, created_at])
+}
