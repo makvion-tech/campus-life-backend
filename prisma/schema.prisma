@@ -413,6 +413,7 @@ model food_vendors {
   latitude      Float?
   longitude     Float?
   opening_hours String?
+  image_path    String?
   status        String   @default("active") // active | hidden | archived
   created_at    DateTime @default(now())
   updated_at    DateTime @updatedAt

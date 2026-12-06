@@ -1,6 +1,19 @@
 const { z } = require('zod');
 
 const OWNER_STATUSES = ['active', 'archived'];
+const IMAGE_PREFIX = 'vendor-images/';
+
+const imagePath = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300, 'Image path is too long')
+  .refine((p) => p.startsWith(IMAGE_PREFIX), { message: 'Image path must start with ' + IMAGE_PREFIX })
+  .refine((p) => !p.includes('..') && !p.includes('\\') && !p.includes('//'), {
+    message: 'Image path contains invalid characters',
+  })
+  .nullable()
+  .optional();
 
 const latitude = z
   .number({ invalid_type_error: 'Latitude must be a number' })
@@ -27,6 +40,7 @@ const vendorFields = z.object({
   latitude,
   longitude,
   opening_hours: z.string().trim().max(300, 'Opening hours must be at most 300 characters').optional(),
+  image_path: imagePath,
 });
 
 const bothOrNeither = (d) => (d.latitude == null) === (d.longitude == null);
