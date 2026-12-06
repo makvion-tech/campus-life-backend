@@ -61,7 +61,7 @@ const listQuerySchema = z.object({
   priority: z.enum(PRIORITIES, oneOf('Priority', PRIORITIES)).optional(),
 });
 
-const ADMIN_STATUSES = ['pending', ...STATUSES];
+const ADMIN_STATUSES = ['pending', ...STATUSES, 'hidden'];
 const adminListQuerySchema = z.object({
   status: z.enum(ADMIN_STATUSES, oneOf('Status', ADMIN_STATUSES)).optional(),
 });

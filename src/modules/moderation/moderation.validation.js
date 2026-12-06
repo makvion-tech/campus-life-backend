@@ -13,6 +13,8 @@ const CONTENT_TYPES = [
   'food_vendor',
   'opportunity',
   'message',
+  'announcement',
+  'group_message',
   'user',
 ];
 const REPORT_STATUSES = ['open', 'reviewing', 'resolved', 'dismissed'];

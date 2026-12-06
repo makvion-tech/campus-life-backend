@@ -1,5 +1,6 @@
 const repository = require('./moderation.repository');
 const ApiError = require('../../utils/ApiError');
+const groupSpaceService = require('../groupSpace/groupSpace.service');
 
 // Every reportable thing: which table it lives in and which column holds its owner.
 const TARGETS = {
@@ -15,6 +16,8 @@ const TARGETS = {
   food_vendor: { model: 'food_vendors', owner: 'owner_id' },
   opportunity: { model: 'opportunities', owner: 'publisher_id' },
   message: { model: 'messages', owner: 'sender_id' },
+  announcement: { model: 'announcements', owner: 'author_id' },
+  group_message: { model: 'group_messages', owner: 'sender_id' },
 };
 
 // Content types that have a "hidden" status. A hidden item is locked: its owner cannot edit or restore it.
@@ -25,6 +28,7 @@ const HIDEABLE = {
   food_vendor: 'food_vendors',
   accommodation: 'accommodations',
   roommate_listing: 'roommate_listings',
+  announcement: 'announcements',
 };
 
 const validationError = (field, message) => new ApiError(422, 'Validation failed', [{ field, message }]);
@@ -43,6 +47,7 @@ const createReport = async (user, input) => {
     const target = TARGETS[input.content_type];
     const select = { [target.owner]: true };
     if (input.content_type === 'message') select.conversation_id = true;
+    if (input.content_type === 'group_message') Object.assign(select, { group_type: true, group_id: true });
 
     const row = await repository.findTarget(target.model, select, input.content_id);
     if (!row) throw new ApiError(404, 'The reported content was not found');
@@ -51,6 +56,12 @@ const createReport = async (user, input) => {
     if (input.content_type === 'message') {
       const membership = await repository.findConversationMembership(row.conversation_id, user.id);
       if (!membership) throw new ApiError(404, 'The reported content was not found');
+    }
+    // Only members of a group can report one of its chat messages.
+    if (input.content_type === 'group_message') {
+      await groupSpaceService.requireMember(user, row.group_type, row.group_id).catch(() => {
+        throw new ApiError(404, 'The reported content was not found');
+      });
     }
     reportedUserId = row[target.owner];
     contentId = input.content_id;
