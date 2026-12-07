@@ -40,7 +40,7 @@ const marketplaceListings = (user) =>
 const communityPosts = (user) =>
   prisma.posts.findMany({
     where: { status: 'published', author: activeOwner, ...sameUniversity(user) },
-    include: { author: { select: personSelect } },
+    include: { author: { select: personSelect }, media: { select: { storage_path: true } } },
     orderBy: { created_at: 'desc' },
     take: LIMIT,
   });
