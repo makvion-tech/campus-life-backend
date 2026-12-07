@@ -80,6 +80,20 @@ test('only a group manager can add a WhatsApp invite, a member can add other lin
   assert.equal(await status(() => service.addResource(CREATOR, 'study_group', GROUP, invite)), 200);
   assert.equal(await status(() => service.addResource(MEMBER, 'study_group', GROUP, { title: 'Notes', url: 'https://example.org/notes' })), 200);
 });
+test('a WhatsApp link cannot slip past by port, scheme, case or another WhatsApp host', async () => {
+  for (const url of ['http://chat.whatsapp.com/AbC', 'https://chat.whatsapp.com:443/AbC', 'https://CHAT.WhatsApp.com./AbC', 'https://api.whatsapp.com/send?phone=1', 'https://www.whatsapp.com/x', 'https://wa.me/123']) {
+    assert.equal(await status(() => service.addResource(MEMBER, 'study_group', GROUP, { title: 'x', url })), 403, url);
+  }
+  // look-alike hosts are not WhatsApp, so they are ordinary links
+  assert.equal(await status(() => service.addResource(MEMBER, 'study_group', GROUP, { title: 'x', url: 'https://chat.whatsapp.com.example.org/a' })), 200);
+});
+let zodInstalled = true;
+try { require.resolve('zod'); } catch { zodInstalled = false; }
+test('a link with a username or password inside it is refused by validation', { skip: !zodInstalled && 'zod is not installed in this checkout' }, () => {
+  const { resourceSchema } = require('../src/modules/groupSpace/groupSpace.validation');
+  assert.equal(resourceSchema.safeParse({ title: 'Notes', url: 'https://chat.whatsapp.com@example.org/a' }).success, false);
+  assert.equal(resourceSchema.safeParse({ title: 'Notes', url: 'https://example.org/a' }).success, true);
+});
 test('links are added by members and removed by the person who added them or the creator', async () => {
   const r = await service.addResource(MEMBER, 'study_group', GROUP, { title: 'Past questions', url: 'https://example.org/q' });
   assert.equal(r.added_by, MEMBER.id);

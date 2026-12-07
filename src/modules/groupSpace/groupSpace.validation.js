@@ -26,7 +26,8 @@ const resourceSchema = z.object({
     .trim()
     .max(500, 'Link is too long')
     .url('Link must be a valid web address')
-    .refine((u) => /^https?:\/\//i.test(u), { message: 'Link must start with http:// or https://' }),
+    .refine((u) => /^https?:\/\//i.test(u), { message: 'Link must start with http:// or https://' })
+    .refine((u) => { const parsed = new URL(u); return !parsed.username && !parsed.password; }, { message: 'Link must not contain a username or password' }),
   description: z.string().trim().max(500, 'Note must be at most 500 characters').optional(),
 });
 

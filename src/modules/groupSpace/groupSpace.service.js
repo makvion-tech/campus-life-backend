@@ -15,7 +15,15 @@ const requireMember = async (user, groupType, groupId) => {
 };
 
 // A WhatsApp invite is shown to members as the group's own button, so only a manager may add one.
-const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i;
+// Judged by the parsed host, so a port, a scheme, a capital letter or a trailing dot cannot get around it.
+const isWhatsAppLink = (url) => {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+    return host === 'wa.me' || host.endsWith('.wa.me') || host === 'whatsapp.com' || host.endsWith('.whatsapp.com');
+  } catch {
+    return false;
+  }
+};
 
 const listMessages = async (user, groupType, groupId, query) => {
   await requireMember(user, groupType, groupId);
@@ -47,7 +55,7 @@ const listResources = async (user, groupType, groupId, query) => {
 
 const addResource = async (user, groupType, groupId, input) => {
   const { manager } = await requireMember(user, groupType, groupId);
-  if (WHATSAPP_LINK.test(input.url) && !manager) throw new ApiError(403, 'Only a group manager can add the WhatsApp group link');
+  if (isWhatsAppLink(input.url) && !manager) throw new ApiError(403, 'Only a group manager can add the WhatsApp group link');
   return repository.createResource({ group_type: groupType, group_id: groupId, added_by: user.id, title: input.title, url: input.url, description: input.description || null });
 };
 
