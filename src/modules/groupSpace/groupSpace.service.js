@@ -14,6 +14,9 @@ const requireMember = async (user, groupType, groupId) => {
   return { manager };
 };
 
+// A WhatsApp invite is shown to members as the group's own button, so only a manager may add one.
+const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i;
+
 const listMessages = async (user, groupType, groupId, query) => {
   await requireMember(user, groupType, groupId);
   const { page, limit, skip } = getPagination(query);
@@ -43,7 +46,8 @@ const listResources = async (user, groupType, groupId, query) => {
 };
 
 const addResource = async (user, groupType, groupId, input) => {
-  await requireMember(user, groupType, groupId);
+  const { manager } = await requireMember(user, groupType, groupId);
+  if (WHATSAPP_LINK.test(input.url) && !manager) throw new ApiError(403, 'Only a group manager can add the WhatsApp group link');
   return repository.createResource({ group_type: groupType, group_id: groupId, added_by: user.id, title: input.title, url: input.url, description: input.description || null });
 };
 

@@ -74,6 +74,12 @@ test('a member cannot delete someone else message, the sender and the group crea
   const again = await service.sendMessage(MEMBER, 'study_group', GROUP, { content: 'Again' });
   assert.equal(await status(() => service.deleteMessage(MEMBER, 'study_group', GROUP, again.id)), 200);
 });
+test('only a group manager can add a WhatsApp invite, a member can add other links', async () => {
+  const invite = { title: 'WhatsApp group', url: 'https://chat.whatsapp.com/AbCdEf12345' };
+  assert.equal(await status(() => service.addResource(MEMBER, 'study_group', GROUP, invite)), 403);
+  assert.equal(await status(() => service.addResource(CREATOR, 'study_group', GROUP, invite)), 200);
+  assert.equal(await status(() => service.addResource(MEMBER, 'study_group', GROUP, { title: 'Notes', url: 'https://example.org/notes' })), 200);
+});
 test('links are added by members and removed by the person who added them or the creator', async () => {
   const r = await service.addResource(MEMBER, 'study_group', GROUP, { title: 'Past questions', url: 'https://example.org/q' });
   assert.equal(r.added_by, MEMBER.id);
