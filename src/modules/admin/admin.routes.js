@@ -12,6 +12,7 @@ const { listUsersQuerySchema, updateStatusSchema } = require('./admin.validation
 const adminOnly = [authenticate, requireProfile, authorize(ROLES.ADMIN)];
 
 router.get('/dashboard', adminOnly, controller.getDashboard);
+router.get('/content-counts', adminOnly, controller.getContentCounts);
 router.get('/users', adminOnly, validate({ query: listUsersQuerySchema }), controller.listUsers);
 router.get('/users/:id', adminOnly, validate({ params: idParamSchema }), controller.getUser);
 router.patch(

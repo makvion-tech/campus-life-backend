@@ -8,6 +8,13 @@ const format = (user) => ({ ...user, roles: user.roles.map((r) => r.role) });
 // An admin only sees and manages users of their own university.
 const scope = (admin) => ({ university_id: admin.university_id });
 
+const CONTENT_KEYS = ['marketplace', 'services', 'accommodation', 'events', 'community', 'study-groups', 'organizations', 'food-vendors', 'opportunities', 'roommates', 'news_pending'];
+
+const getContentCounts = async (admin) => {
+  const counts = await repository.countContent(admin.university_id || null);
+  return Object.fromEntries(CONTENT_KEYS.map((key, i) => [key, counts[i]]));
+};
+
 const getDashboard = async (admin) => {
   const [counts, pendingVerifications, openReports] = await Promise.all([
     Promise.all(
@@ -54,4 +61,4 @@ const changeStatus = async (admin, id, status) => {
   return format(await repository.updateStatus(id, status));
 };
 
-module.exports = { getDashboard, listUsers, getUser, changeStatus };
+module.exports = { getDashboard, getContentCounts, listUsers, getUser, changeStatus };

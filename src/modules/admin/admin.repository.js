@@ -39,7 +39,26 @@ const findUser = (id) => prisma.profiles.findUnique({ where: { id }, select: det
 const updateStatus = (id, status) =>
   prisma.profiles.update({ where: { id }, data: { account_status: status }, select: detailSelect });
 
+// How much live content each feature holds. Tables that carry a university are counted for the admin's university.
+const countContent = (uni) => {
+  const inUni = uni ? { university_id: uni } : {};
+  return prisma.$transaction([
+    prisma.marketplace_listings.count({ where: { status: 'active' } }),
+    prisma.service_listings.count({ where: { status: 'active' } }),
+    prisma.accommodations.count({ where: { status: { in: ['active', 'full'] }, ...inUni } }),
+    prisma.events.count({ where: { status: 'published', ...inUni } }),
+    prisma.posts.count({ where: { status: 'published', ...inUni } }),
+    prisma.study_groups.count({ where: { status: 'active', ...inUni } }),
+    prisma.organizations.count({ where: { status: 'active', ...inUni } }),
+    prisma.food_vendors.count({ where: { status: 'active', ...inUni } }),
+    prisma.opportunities.count({ where: { status: 'published', ...inUni } }),
+    prisma.roommate_listings.count({ where: { status: 'active' } }),
+    prisma.announcements.count({ where: { status: 'pending', ...inUni } }),
+  ]);
+};
+
 module.exports = {
+  countContent,
   countUsers,
   countPendingVerifications,
   countOpenReports,

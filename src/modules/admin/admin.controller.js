@@ -21,4 +21,9 @@ const changeStatus = async (req, res) => {
   sendSuccess(res, { message: 'Account status updated successfully', data });
 };
 
-module.exports = { getDashboard, listUsers, getUser, changeStatus };
+const getContentCounts = async (req, res) => {
+  const data = await service.getContentCounts(req.user);
+  sendSuccess(res, { message: 'Content counts retrieved successfully', data });
+};
+
+module.exports = { getDashboard, getContentCounts, listUsers, getUser, changeStatus };
